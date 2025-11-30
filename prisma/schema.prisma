@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  shadowDatabaseUrl = env("DATABASE_URL_SHADOW")
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  NURSE
+  RECEPTIONIST
+  PHARMACIST
+  LAB_TECHNICIAN
+}
+
+model User {
+  id                 String   @id @default(uuid())
+  name               String
+  email              String   @unique
+  password           String
+  role               Role
+  forcePasswordReset Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  vitals Vitals[]
+}
+
+model Patient {
+  id             String   @id @default(uuid())
+  name           String
+  age            Int
+  gender         String
+  phone          String
+  address        String
+  medicalHistory Json?
+  createdAt      DateTime @default(now())
+
+  appointments Appointment[]
+  labTests     LabTest[]
+  vitals       Vitals[]
+  Billing      Billing[]
+}
+
+model Doctor {
+  id         String   @id @default(uuid())
+  name       String
+  specialty  String
+  experience Int
+  createdAt  DateTime @default(now())
+
+  appointments Appointment[]
+  labTests     LabTest[]
+}
+
+model Appointment {
+  id        String   @id @default(uuid())
+  patientId String
+  doctorId  String
+  date      DateTime
+  reason    String
+  status    String
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  doctor  Doctor  @relation(fields: [doctorId], references: [id])
+}
+
+model Medicine {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  quantity     Int
+  price        Float
+  manufacturer String?
+  expiryDate   DateTime
+  createdAt    DateTime @default(now())
+}
+
+model LabTest {
+  id        String   @id @default(uuid())
+  patientId String
+  doctorId  String
+  testName  String
+  result    String?
+  date      DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  doctor  Doctor  @relation(fields: [doctorId], references: [id])
+}
+
+model Vitals {
+  id            String   @id @default(uuid())
+  patientId     String
+  nurseId       String
+  bloodPressure String
+  heartRate     Int
+  temperature   Float
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+  nurse   User    @relation(fields: [nurseId], references: [id])
+}
+
+model Billing {
+  id        String @id @default(uuid())
+  patientId String
+  amount    Float
+  status    String
+
+  patient Patient @relation(fields: [patientId], references: [id])
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  action    String
+  userId    String
+  timestamp DateTime @default(now())
+}
